@@ -41,6 +41,8 @@ Playwright saves screenshots under `BREAD_SCREENSHOT_DIR`, and CI uploads them a
 
 Publishing from `main` uses the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Actions secrets. The workflow publishes the `latest` and commit SHA tags after the tests and vulnerability scan pass. [Workflow](.github/workflows/test.yml) · [Docker Hub tags](https://hub.docker.com/r/holden988/is601-module-14/tags)
 
+The submission image for `93e35e0` was published for Linux AMD64 and ARM64. [Successful Actions run](https://github.com/hrief/is601_module_14/actions/runs/48133880417) · [Actions screenshot](docs/screenshots/06-github-actions.png) · [Docker Hub registry screenshot](docs/screenshots/07-docker-hub.png)
+
 ---
 
 # 📦 Project Setup
