@@ -2,7 +2,7 @@
 
 Register and sign in to browse your calculations, add a calculation, open its details, edit its operation or operands, and delete it.
 
-[GitHub repository](https://github.com/hrief/is601_module_14) · [GitHub Actions](https://github.com/hrief/is601_module_14/actions) · [Reflection](docs/reflection.md)
+[GitHub repository](https://github.com/hrief/is601_module_14) · [GitHub Actions](https://github.com/hrief/is601_module_14/actions) · [Docker Hub](https://hub.docker.com/r/holden988/is601-module-14) · [Reflection](docs/reflection.md)
 
 ## Run the application
 
@@ -39,7 +39,7 @@ All routes require a bearer access token. Send `type` and `inputs` when adding a
 
 Playwright saves screenshots under `BREAD_SCREENSHOT_DIR`, and CI uploads them as the `bread-screenshots` artifact. [Add and browse](docs/screenshots/01-add-and-browse.png) · [Read](docs/screenshots/02-read.png) · [Edit](docs/screenshots/03-edit.png) · [Saved result](docs/screenshots/04-updated-result.png) · [After delete](docs/screenshots/05-after-delete.png)
 
-Publishing from `main` uses the GitHub Actions variable `DOCKERHUB_REPOSITORY` in `owner/repository` format and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets. The deploy job runs when the repository variable is set. Use the matching commit SHA tag as deployment evidence. [Workflow](.github/workflows/test.yml)
+Publishing from `main` uses the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Actions secrets. The workflow publishes the `latest` and commit SHA tags after the tests and vulnerability scan pass. [Workflow](.github/workflows/test.yml) · [Docker Hub tags](https://hub.docker.com/r/holden988/is601-module-14/tags)
 
 ---
 
