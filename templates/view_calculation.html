@@ -191,7 +191,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Get calc_id from Jinja
-  const calcId = "{{ calc_id }}";
+  const calcId = encodeURIComponent({{ calc_id | tojson }});
 
   // Function to create a simple visual representation of the calculation
   function createCalculationVisual(type, inputs, result) {

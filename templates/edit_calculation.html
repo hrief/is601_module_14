@@ -87,30 +87,14 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Left Column -->
         <div class="space-y-5">
-          <!-- Type (read-only) -->
           <div>
             <label for="calcType" class="block text-sm font-medium text-gray-700 mb-1">Operation Type</label>
-            <div class="relative">
-              <input 
-                type="text" 
-                id="calcType" 
-                name="type" 
-                readonly
-                class="block w-full rounded-md border-gray-300 bg-gray-100 shadow-sm 
-                      focus:border-blue-500 focus:ring-blue-500 py-2 pl-10"
-              />
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-                </svg>
-              </div>
-            </div>
-            <p class="text-sm text-gray-500 mt-1 flex items-center">
-              <svg class="w-4 h-4 mr-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-              Operation type cannot be changed once created.
-            </p>
+            <select id="calcType" name="type" required class="block w-full rounded-md border-gray-300 shadow-sm py-2 px-3">
+              <option value="addition">Addition</option>
+              <option value="subtraction">Subtraction</option>
+              <option value="multiplication">Multiplication</option>
+              <option value="division">Division</option>
+            </select>
           </div>
 
           <!-- Inputs -->
@@ -264,7 +248,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Get calc ID from Jinja context
-  const calcId = "{{ calc_id }}";
+  const calcId = encodeURIComponent({{ calc_id | tojson }});
   const calcTypeInput = document.getElementById('calcType');
   const calcInputsInput = document.getElementById('calcInputs');
   const editForm = document.getElementById('editCalculationForm');
@@ -309,11 +293,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Function to update the preview
   function updatePreview() {
     const type = calcTypeInput.value;
-    const inputsString = calcInputsInput.value;
-    const inputs = inputsString
-      .split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
+    let inputs;
+    try {
+      inputs = parseCalculationInputs(type, calcInputsInput.value);
+    } catch (error) {
+      previewResult.textContent = error.message;
+      return;
+    }
     
     // Create appropriate operator symbol
     let operator;
@@ -332,16 +318,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         break;
       default:
         operator = '?';
-    }
-    
-    // Update preview section
-    if (inputs.length < 2) {
-      previewResult.innerHTML = `
-        <p class="text-gray-500 text-center">
-          Enter at least two valid numbers to see the preview
-        </p>
-      `;
-      return;
     }
     
     const result = calculatePreview(type, inputs);
@@ -414,6 +390,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Add input handler to update preview on typing
   calcInputsInput.addEventListener('input', updatePreview);
+  calcTypeInput.addEventListener('change', updatePreview);
 
   // 2) Submit the edited calculation
   editForm.addEventListener('submit', async (e) => {
@@ -423,44 +400,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const submitButton = e.target.querySelector('button[type="submit"]');
     const originalButtonContent = submitButton.innerHTML;
     
-    // Parse input string into an array of floats
-    const newInputs = calcInputsInput.value
-      .split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
-
-    // Validate inputs
-    if (newInputs.length < 2) {
-      showError('Please enter at least two valid numbers separated by commas.');
-      
-      // Add error class to the input
-      calcInputsInput.classList.add('border-red-500', 'bg-red-50');
-      document.getElementById('inputHelp').classList.add('text-red-500');
-      document.getElementById('inputHelp').textContent = 'At least two valid numbers are required.';
-      
-      // Focus the input
+    const type = calcTypeInput.value;
+    let inputs;
+    try {
+      inputs = parseCalculationInputs(type, calcInputsInput.value);
+    } catch (error) {
+      showError(error.message);
       calcInputsInput.focus();
-      
-      // Remove error styling after a delay or on input
-      setTimeout(() => {
-        calcInputsInput.classList.remove('border-red-500', 'bg-red-50');
-        document.getElementById('inputHelp').classList.remove('text-red-500');
-        document.getElementById('inputHelp').textContent = 'Enter two or more numbers separated by commas.';
-      }, 3000);
-      
-      calcInputsInput.addEventListener('input', function removeErrorOnce() {
-        calcInputsInput.classList.remove('border-red-500', 'bg-red-50');
-        document.getElementById('inputHelp').classList.remove('text-red-500');
-        document.getElementById('inputHelp').textContent = 'Enter two or more numbers separated by commas.';
-        calcInputsInput.removeEventListener('input', removeErrorOnce);
-      });
-      
-      return;
-    }
-    
-    // Check for division by zero
-    if (calcTypeInput.value === 'division' && newInputs.some((value, index) => index > 0 && value === 0)) {
-      showError('Division by zero is not allowed.');
       return;
     }
 
@@ -475,7 +421,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ inputs: newInputs })
+        body: JSON.stringify({ type, inputs })
       });
 
       if (!response.ok) {
@@ -488,13 +434,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         
         // Try to parse any error message from the API
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || 'Failed to update calculation');
+        throw new Error(await calculationErrorMessage(response, 'Failed to update calculation'));
       }
       
-      // Get the updated calculation
-      const updatedCalc = await response.json();
-
       // Use toast notification if available in layout
       if (typeof window.showToast === 'function') {
         window.showToast('Calculation updated successfully!', 'success');

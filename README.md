@@ -1,3 +1,48 @@
+# Module 14 Calculation Dashboard
+
+Register and sign in to browse your calculations, add a calculation, open its details, edit its operation or operands, and delete it.
+
+[GitHub repository](https://github.com/hrief/is601_module_14) · [GitHub Actions](https://github.com/hrief/is601_module_14/actions) · [Reflection](docs/reflection.md)
+
+## Run the application
+
+With Docker running, use `docker compose up --build web` from the repository root. Open [the application](http://localhost:8000/) or [the API documentation](http://localhost:8000/docs).
+
+## Run the tests locally
+
+Start PostgreSQL with `docker compose up -d --wait db`. A new Compose volume creates `fastapi_test_db`. If an older volume lacks it, run `docker compose exec db createdb -U postgres fastapi_test_db`.
+
+~~~powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m playwright install chromium
+$env:DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/fastapi_test_db"
+$env:BREAD_SCREENSHOT_DIR = "test-results/screenshots"
+.venv\Scripts\python.exe -m pytest
+~~~
+
+On macOS and Linux, use `python3 -m venv .venv`, run commands with `.venv/bin/python`, and set the variables with `export`. On Linux, use `playwright install --with-deps chromium` if browser system dependencies are missing. Pytest drops tables in the configured database, so use a dedicated test database.
+
+## Calculation API
+
+All routes require a bearer access token. Send `type` and `inputs` when adding a calculation. An update accepts either field or both and recomputes the result.
+
+| Action | Route | Success |
+| --- | --- | --- |
+| Browse | `GET /calculations` | `200` |
+| Read | `GET /calculations/{id}` | `200` |
+| Edit | `PUT /calculations/{id}` | `200` |
+| Add | `POST /calculations` | `201` |
+| Delete | `DELETE /calculations/{id}` | `204` |
+
+## Submission evidence
+
+Playwright saves screenshots under `BREAD_SCREENSHOT_DIR`, and CI uploads them as the `bread-screenshots` artifact. [Add and browse](docs/screenshots/01-add-and-browse.png) · [Read](docs/screenshots/02-read.png) · [Edit](docs/screenshots/03-edit.png) · [Saved result](docs/screenshots/04-updated-result.png) · [After delete](docs/screenshots/05-after-delete.png)
+
+Publishing from `main` uses the GitHub Actions variable `DOCKERHUB_REPOSITORY` in `owner/repository` format and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets. The deploy job runs when the repository variable is set. Use the matching commit SHA tag as deployment evidence. [Workflow](.github/workflows/test.yml)
+
+---
+
 # 📦 Project Setup
 
 ---

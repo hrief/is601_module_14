@@ -17,6 +17,7 @@ The application follows a RESTful API design with proper separation of concerns:
 
 from contextlib import asynccontextmanager  # Used for startup/shutdown events
 from datetime import datetime, timezone, timedelta
+from math import isfinite
 from uuid import UUID  # For type validation of UUIDs in path parameters
 from typing import List
 
@@ -259,6 +260,28 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
 # ------------------------------------------------------------------------------
 # Calculations Endpoints (BREAD)
 # ------------------------------------------------------------------------------
+def calculate_result(calculation: Calculation) -> float:
+    try:
+        result = calculation.get_result()
+        if not isfinite(result):
+            raise ValueError("Calculation result must be finite.")
+        return result
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+def owned_calculation_query(db: Session, user_id: UUID, calc_id: str):
+    try:
+        calc_uuid = UUID(calc_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
+
+    return db.query(Calculation).filter(
+        Calculation.id == calc_uuid,
+        Calculation.user_id == user_id,
+    )
+
+
 # Create (Add) Calculation
 @app.post(
     "/calculations",
@@ -275,25 +298,16 @@ def create_calculation(
     Create a new calculation for the authenticated user.
     Automatically computes the 'result'.
     """
-    try:
-        new_calculation = Calculation.create(
-            calculation_type=calculation_data.type,
-            user_id=current_user.id,
-            inputs=calculation_data.inputs,
-        )
-        new_calculation.result = new_calculation.get_result()
-
-        db.add(new_calculation)
-        db.commit()
-        db.refresh(new_calculation)
-        return new_calculation
-
-    except ValueError as e:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+    new_calculation = Calculation.create(
+        calculation_type=calculation_data.type,
+        user_id=current_user.id,
+        inputs=calculation_data.inputs,
+    )
+    new_calculation.result = calculate_result(new_calculation)
+    db.add(new_calculation)
+    db.commit()
+    db.refresh(new_calculation)
+    return new_calculation
 
 
 # Browse / List Calculations
@@ -319,15 +333,7 @@ def get_calculation(
     """
     Retrieve a single calculation by its UUID, if it belongs to the current user.
     """
-    try:
-        calc_uuid = UUID(calc_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
-
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calc_uuid,
-        Calculation.user_id == current_user.id
-    ).first()
+    calculation = owned_calculation_query(db, current_user.id, calc_id).first()
     if not calculation:
         raise HTTPException(status_code=404, detail="Calculation not found.")
 
@@ -342,29 +348,30 @@ def update_calculation(
     current_user = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Update the inputs (and thus the result) of a specific calculation.
-    """
-    try:
-        calc_uuid = UUID(calc_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
-
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calc_uuid,
-        Calculation.user_id == current_user.id
-    ).first()
+    """Update the operation and/or operands and recompute the result."""
+    calculation = owned_calculation_query(db, current_user.id, calc_id).with_for_update().first()
     if not calculation:
         raise HTTPException(status_code=404, detail="Calculation not found.")
 
-    if calculation_update.inputs is not None:
-        calculation.inputs = calculation_update.inputs
-        calculation.result = calculation.get_result()
+    updated = Calculation.create(
+        calculation_type=calculation_update.type or calculation.type,
+        user_id=current_user.id,
+        inputs=calculation.inputs if calculation_update.inputs is None else calculation_update.inputs,
+    )
+    result = calculate_result(updated)
 
-    calculation.updated_at = datetime.utcnow()
+    # The operation is also the ORM discriminator. Update the row directly
+    # so SQLAlchemy is never asked to change a loaded object's subclass.
+    table = Calculation.__table__
+    statement = (
+        table.update()
+        .where(table.c.id == calculation.id, table.c.user_id == current_user.id)
+        .values(type=updated.type, inputs=updated.inputs, result=result, updated_at=datetime.utcnow())
+        .returning(*table.c)
+    )
+    saved = db.execute(statement).mappings().one()
     db.commit()
-    db.refresh(calculation)
-    return calculation
+    return dict(saved)
 
 
 # Delete a Calculation
@@ -377,15 +384,7 @@ def delete_calculation(
     """
     Delete a calculation by its UUID, if it belongs to the current user.
     """
-    try:
-        calc_uuid = UUID(calc_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid calculation id format.")
-
-    calculation = db.query(Calculation).filter(
-        Calculation.id == calc_uuid,
-        Calculation.user_id == current_user.id
-    ).first()
+    calculation = owned_calculation_query(db, current_user.id, calc_id).first()
     if not calculation:
         raise HTTPException(status_code=404, detail="Calculation not found.")
 

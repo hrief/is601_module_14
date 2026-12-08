@@ -1,5 +1,6 @@
 import socket
 import subprocess
+import sys
 import time
 import logging
 from typing import Generator, Dict, List
@@ -186,19 +187,15 @@ def fastapi_server():
     logger.info(f"Starting FastAPI server on port {base_port}...")
 
     process = subprocess.Popen(
-        ['uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', str(base_port)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
+        [sys.executable, '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', str(base_port)],
         cwd='.'  # ensure the working directory is set correctly
     )
 
     # IMPORTANT: Use the /health endpoint for the check!
     health_url = f"{server_url}health"
     if not wait_for_server(health_url, timeout=30):
-        stderr = process.stderr.read()
-        logger.error(f"Server failed to start. Uvicorn error: {stderr}")
         process.terminate()
+        process.wait(timeout=5)
         raise ServerStartupError(f"Failed to start test server on {health_url}")
 
     logger.info(f"Test server running on {server_url}.")

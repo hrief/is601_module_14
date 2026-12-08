@@ -13,7 +13,7 @@ clear error messages when validation fails.
 """
 
 from enum import Enum
-from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
+from pydantic import BaseModel, Field, ConfigDict, FiniteFloat, model_validator, field_validator
 from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
@@ -52,11 +52,11 @@ class CalculationBase(BaseModel):
         description="Type of calculation (addition, subtraction, multiplication, division)",
         example="addition"
     )
-    inputs: List[float] = Field(
+    inputs: List[FiniteFloat] = Field(
         ...,  # The ... means this field is required
         description="List of numeric inputs for the calculation",
         example=[10.5, 3, 2],
-        min_items=2  # Ensures at least 2 numbers are provided
+        min_length=2  # Ensures at least 2 numbers are provided
     )
 
     @field_validator("type", mode="before")
@@ -171,48 +171,22 @@ class CalculationCreate(CalculationBase):
     )
 
 class CalculationUpdate(BaseModel):
-    """
-    Schema for updating an existing Calculation.
-    
-    This schema is more restrictive than the create schema, as it only allows
-    updating the inputs. The calculation type cannot be changed once created.
-    
-    Note that all fields are optional (so clients can send partial updates),
-    but if inputs are provided, they must pass validation.
-    """
-    inputs: Optional[List[float]] = Field(
-        None,  # None means this field is optional
+    """Update the operation, the operands, or both."""
+
+    type: Optional[CalculationType] = None
+    inputs: Optional[List[FiniteFloat]] = Field(
+        None,
         description="Updated list of numeric inputs for the calculation",
-        example=[42, 7],
-        min_items=2  # If provided, at least 2 items are required
+        min_length=2,
     )
 
-    @model_validator(mode='after')
-    def validate_inputs(self) -> "CalculationUpdate":
-        """
-        Validates the inputs if they are being updated.
-        
-        This validator only runs if inputs are provided in the update request.
-        It ensures that:
-        - At least two numbers are provided for the calculation
-        
-        Note: Division-by-zero validation is handled at the model level
-        when the result is calculated.
-        
-        Returns:
-            CalculationUpdate: The validated model
-            
-        Raises:
-            ValueError: If validation fails
-        """
-        if self.inputs is not None and len(self.inputs) < 2:
-            raise ValueError("At least two numbers are required for calculation")
-        return self
+    @field_validator("type", mode="before")
+    @classmethod
+    def validate_type(cls, value):
+        if value is None:
+            return None
+        return CalculationBase.validate_type(value)
 
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={"example": {"inputs": [42, 7]}}
-    )
 
 class CalculationResponse(CalculationBase):
     """

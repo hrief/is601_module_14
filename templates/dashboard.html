@@ -405,30 +405,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const submitButton = form.querySelector('button[type="submit"]');
     const originalButtonContent = submitButton.innerHTML;
     
-    const inputsVal = document.getElementById('calcInputs').value;
-    const inputs = inputsVal.split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
-
-    if (inputs.length < 2) {
-      showError('Please enter at least two valid numbers, separated by commas');
-      
-      // Highlight the input field with an error state
-      const inputField = document.getElementById('calcInputs');
-      inputField.classList.add('border-red-500');
+    const type = document.getElementById('calcType').value;
+    const inputField = document.getElementById('calcInputs');
+    let inputs;
+    try {
+      inputs = parseCalculationInputs(type, inputField.value);
+    } catch (error) {
+      showError(error.message);
       inputField.focus();
-      
-      // Remove error highlight after 3 seconds or when user types
-      setTimeout(() => inputField.classList.remove('border-red-500'), 3000);
-      inputField.addEventListener('input', () => inputField.classList.remove('border-red-500'), { once: true });
-      
       return;
     }
-
-    const newCalc = {
-      type: document.getElementById('calcType').value,
-      inputs
-    };
 
     // Show loading state in the button
     submitButton.disabled = true;
@@ -441,7 +427,7 @@ document.addEventListener('DOMContentLoaded', function() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(newCalc)
+        body: JSON.stringify({ type, inputs })
       });
       
       if (!response.ok) {
@@ -451,8 +437,7 @@ document.addEventListener('DOMContentLoaded', function() {
           return;
         }
         
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to create calculation');
+        throw new Error(await calculationErrorMessage(response, 'Failed to create calculation'));
       }
       
       // Get the created calculation data
