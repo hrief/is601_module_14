@@ -21,7 +21,9 @@ RUN groupadd -r appgroup && \
 
 # Copy dependencies and install them
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip vendors its own setuptools copy and is only needed during the build.
+RUN python -m pip install --no-cache-dir -r requirements.txt && \
+    python -m pip uninstall --yes pip
 
 # Copy application code
 COPY . .
