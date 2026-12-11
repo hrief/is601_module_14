@@ -297,6 +297,7 @@ def create_calculation(
     """
     Create a new calculation for the authenticated user.
     Automatically computes the 'result'.
+    Modulus takes two operands and returns a remainder with the dividend's sign.
     """
     new_calculation = Calculation.create(
         calculation_type=calculation_data.type,
@@ -348,7 +349,11 @@ def update_calculation(
     current_user = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    """Update the operation and/or operands and recompute the result."""
+    """Update the operation and/or operands and recompute the result.
+
+    When switching to modulus, the resulting inputs must contain exactly two
+    operands with a nonzero divisor.
+    """
     calculation = owned_calculation_query(db, current_user.id, calc_id).with_for_update().first()
     if not calculation:
         raise HTTPException(status_code=404, detail="Calculation not found.")

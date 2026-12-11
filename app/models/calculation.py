@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, declared_attr
 from sqlalchemy.ext.declarative import declared_attr
 from app.database import Base
+from app.operations import modulus
 
 class AbstractCalculation:
     """
@@ -178,6 +179,7 @@ class AbstractCalculation:
             'subtraction': Subtraction,
             'multiplication': Multiplication,
             'division': Division,
+            'modulus': Modulus,
         }
         calculation_class = calculation_classes.get(calculation_type.lower())
         if not calculation_class:
@@ -285,6 +287,17 @@ class Subtraction(Calculation):
         for value in self.inputs[1:]:
             result -= value
         return result
+
+
+class Modulus(Calculation):
+    """Calculate the remainder of two operands."""
+
+    __mapper_args__ = {"polymorphic_identity": "modulus"}
+
+    def get_result(self) -> float:
+        if not isinstance(self.inputs, list) or len(self.inputs) != 2:
+            raise ValueError("Modulus requires exactly two numbers.")
+        return modulus(*self.inputs)
 
 class Multiplication(Calculation):
     """

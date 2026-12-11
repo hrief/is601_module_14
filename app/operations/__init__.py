@@ -18,6 +18,7 @@ These functions can be imported and used in other modules or integrated into API
 to perform arithmetic operations based on user input.
 """
 
+from math import fmod
 from typing import Union  # Import Union for type hinting multiple possible types
 
 # Define a type alias for numbers that can be either int or float
@@ -118,3 +119,10 @@ def divide(a: Number, b: Number) -> float:
     # Perform division of a by b and return the result as a float
     result = a / b
     return result
+
+
+def modulus(a: Number, b: Number) -> float:
+    """Return the remainder with the sign of the dividend."""
+    if b == 0:
+        raise ValueError("Modulus by zero is not allowed.")
+    return fmod(a, b)

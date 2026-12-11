@@ -94,6 +94,7 @@
               <option value="subtraction">Subtraction</option>
               <option value="multiplication">Multiplication</option>
               <option value="division">Division</option>
+              <option value="modulus">Modulus (%)</option>
             </select>
           </div>
 
@@ -278,6 +279,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         result = inputs.reduce((a, b, i) => i === 0 ? a : a / b, inputs[0]);
         break;
+      case 'modulus':
+        return inputs[0] % inputs[1];
       default:
         return 'Unknown operation';
     }
@@ -315,6 +318,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         break;
       case 'division':
         operator = '÷';
+        break;
+      case 'modulus':
+        operator = '%';
         break;
       default:
         operator = '?';

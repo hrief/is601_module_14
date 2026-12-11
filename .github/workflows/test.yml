@@ -41,7 +41,7 @@ jobs:
           DATABASE_URL: postgresql://user:password@localhost:5432/mytestdb
           BREAD_SCREENSHOT_DIR: test-results/screenshots
         run: |
-          python -m pytest --junitxml=test-results/junit.xml
+          python -m pytest --run-slow --junitxml=test-results/junit.xml
 
       - name: Upload BREAD screenshots
         if: always()
@@ -71,7 +71,7 @@ jobs:
   
   deploy:
     needs: security
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     env:

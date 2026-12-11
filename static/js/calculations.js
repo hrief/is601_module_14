@@ -1,5 +1,5 @@
 function parseCalculationInputs(type, value) {
-  const operations = ['addition', 'subtraction', 'multiplication', 'division'];
+  const operations = ['addition', 'subtraction', 'multiplication', 'division', 'modulus'];
   if (!operations.includes(type)) {
     throw new Error('Select a valid operation.');
   }
@@ -13,6 +13,14 @@ function parseCalculationInputs(type, value) {
   }
   if (type === 'division' && inputs.slice(1).includes(0)) {
     throw new Error('Division by zero is not allowed.');
+  }
+  if (type === 'modulus') {
+    if (inputs.length !== 2) {
+      throw new Error('Modulus requires exactly two numbers.');
+    }
+    if (inputs[1] === 0) {
+      throw new Error('Modulus by zero is not allowed.');
+    }
   }
   return inputs;
 }

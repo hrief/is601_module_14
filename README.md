@@ -2,6 +2,8 @@
 
 Register and sign in to browse your calculations, add a calculation, open its details, edit its operation or operands, and delete it.
 
+Choose **Modulus (%)** to find the remainder of two numbers. Enter the dividend first and a nonzero divisor second. For example, `17, 5` returns `2` and `-17, 5` returns `-2`. Decimal operands are supported.
+
 [GitHub repository](https://github.com/hrief/is601_module_14) · [GitHub Actions](https://github.com/hrief/is601_module_14/actions) · [Docker Hub](https://hub.docker.com/r/holden988/is601-module-14) · [Reflection](docs/reflection.md)
 
 ## Run the application
@@ -18,7 +20,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m playwright install chromium
 $env:DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/fastapi_test_db"
 $env:BREAD_SCREENSHOT_DIR = "test-results/screenshots"
-.venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe -m pytest --run-slow
 ~~~
 
 On macOS and Linux, use `python3 -m venv .venv`, run commands with `.venv/bin/python`, and set the variables with `export`. On Linux, use `playwright install --with-deps chromium` if browser system dependencies are missing. Pytest drops tables in the configured database, so use a dedicated test database.
@@ -26,6 +28,8 @@ On macOS and Linux, use `python3 -m venv .venv`, run commands with `.venv/bin/py
 ## Calculation API
 
 All routes require a bearer access token. Send `type` and `inputs` when adding a calculation. An update accepts either field or both and recomputes the result.
+
+For modulus, submit `{"type":"modulus","inputs":[17,5]}`. The API stores it in the existing calculations table, so no migration is required.
 
 | Action | Route | Success |
 | --- | --- | --- |

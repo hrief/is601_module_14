@@ -46,6 +46,34 @@ def add_calculation(page, operation, operands):
     page.get_by_role("button", name="Calculate", exact=True).click()
 
 
+def test_modulus_in_browser(page, fastapi_server):
+    base_url = fastapi_server.rstrip("/")
+    login(page, base_url, register_user(page, base_url))
+
+    add_calculation(page, "modulus", "17, 0")
+    expect(page.locator("#errorAlert")).to_contain_text("Modulus by zero")
+    expect(page.get_by_text("No calculations found")).to_be_visible()
+
+    add_calculation(page, "modulus", "-17, 5")
+    row = page.locator("#calculationsTable tr").filter(has_text="Modulus")
+    expect(row.get_by_role("cell", name="-2", exact=True)).to_be_visible()
+    row.get_by_role("link", name="View", exact=True).click()
+    detail_url = page.url
+    expect(page.locator("#calculationVisual")).to_contain_text("%")
+    page.locator("#editLink").click()
+    expect(page.locator("#calcType")).to_have_value("modulus")
+
+    page.locator("#calcInputs").fill("17, 5, 2")
+    page.get_by_role("button", name="Save Changes").click()
+    expect(page.locator("#errorAlert")).to_contain_text("exactly two numbers")
+    page.locator("#calcInputs").fill("7.5, 2")
+    expect(page.locator("#previewResult")).to_contain_text("1.5")
+    page.get_by_role("button", name="Save Changes").click()
+    expect(page).to_have_url(detail_url)
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator("#calculationVisual")).to_contain_text("1.5")
+
+
 def test_calculation_bread_in_browser(page, fastapi_server):
     base_url = fastapi_server.rstrip("/")
     login(page, base_url, register_user(page, base_url))
